@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pura Mistica — Camisetas de fútbol</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <!-- BARRA SUPERIOR (solo celular y tablet) -->
+  <header id="mbar"><button id="menuBtn" aria-label="Abrir menú">☰</button><a class="logo" data-store data-go="home" href="#" onclick="return false"></a><button class="mcart" data-cart>CARRITO <b class="cn">0</b></button></header>
+  <!-- MENÚ LATERAL -->
+  <aside id="side">
+    <a class="logo" data-store data-go="home" href="#" onclick="return false"></a>
+    <button class="nv on" data-go="home">Inicio</button>
+    <button class="nv" data-go="all">Todo el catálogo</button>
+    <p class="lbl">Ligas y equipos</p>
+    <div id="lgs"></div>
+    <div class="util"><button id="sizeBtn">Talles</button><button id="aboutBtn">Nosotros</button><button id="contactBtn">Contacto</button></div>
+    <button class="cartbtn" data-cart>CARRITO <b class="cn">0</b></button>
+  </aside>
+
+  <main id="main">
+    <!-- INICIO -->
+    <section id="home">
+      <div class="hero">
+        <div class="hero-bg"></div>
+        <span class="htag"></span>
+        <h1 aria-label="Pura Mistica"><span><b>PURA</b></span><span><b>MISTICA</b></span></h1>
+        <div class="hero-bot">
+          <p id="tagline"></p>
+          <div class="ctas"><button class="btn" data-go="all">EXPLORAR COLECCIÓN</button><button class="btn ghost" id="heroSizes">GUÍA DE TALLES</button></div>
+        </div>
+        <div class="stats"><div><strong id="statTeams"></strong>equipos y selecciones</div><div><strong id="statLeagues"></strong>ligas</div></div>
+      </div>
+      <div class="marq" aria-hidden="true"><div><span>NUEVAS TEMPORADAS ✦ EDICIONES ESPECIALES ✦</span><span>NUEVAS TEMPORADAS ✦ EDICIONES ESPECIALES ✦</span><span>NUEVAS TEMPORADAS ✦ EDICIONES ESPECIALES ✦</span><span>NUEVAS TEMPORADAS ✦ EDICIONES ESPECIALES ✦</span></div></div>
+      <div class="strip">
+        <div class="strip-h"><h2>Destacadas</h2><div class="chips" id="chips"></div><div class="arrows"><button id="prev" aria-label="Anterior">←</button><button id="next" aria-label="Siguiente">→</button></div></div>
+        <div class="car" id="car"></div>
+      </div>
+    </section>
+
+    <!-- CATÁLOGO -->
+    <section id="catalog" hidden>
+      <div class="top"><div><h2 id="catTitle">Catálogo</h2><p id="catCount"></p></div>
+        <div class="topr"><button class="btn ghost" id="allBtn" hidden>VER TODOS LOS EQUIPOS</button><button class="btn" data-cart>CARRITO <b class="cn">0</b></button></div></div>
+      <div id="gw"><div id="grid"></div></div>
+      <div class="pager"><div class="pbar"><i id="pgFill"></i></div><button class="btn ghost" id="pgPrev">← ANTERIOR</button><span id="pgInfo"></span><button class="btn ghost" id="pgNext">SIGUIENTE →</button></div>
+    </section>
+  </main>
+</div>
+
+<div id="scrim"></div>
+<div id="toast"></div>
+<a class="wa" id="waFloat" target="_blank" rel="noopener" aria-label="WhatsApp">
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.800-1.200-4.500-4-4.700-4.200-.1-.2-1.100-1.500-1.100-2.800s.7-2 1-2.300c.2-.3.500-.3.700-.3h.5c.2 0 .4 0 .6.500l.8 2c.1.2.1.3 0 .5l-.4.500c-.1.2-.3.300-.1.600.7 1.200 1.600 2 2.800 2.600.3.1.4.1.6-.1l.8-1c.2-.2.4-.2.6-.1l1.900.9c.3.1.4.2.5.3.1.2.1.8-.1 1.400Z"/></svg>
+</a>
+<!-- VISOR DE IMAGEN AMPLIADA -->
+<div class="lb" id="lb" hidden><button class="lbx" id="lbx" aria-label="Cerrar imagen">✕</button><div class="lbs" id="lbs"><img id="lbi" alt=""></div><p class="lbh">Tocá la imagen para acercar o alejar</p></div>
+<div class="ov" id="ov"><div class="modal" id="modal"></div></div>
+
+<script>
+
+/* =====================================================
+   CONFIGURACIÓN GENERAL — editá solo este bloque
+   ===================================================== */
+const CONFIG = {
+  storeName: 'PURA <i>MISTICA</i>',          // nombre / logo (acepta HTML)
+  tagline: 'Camisetas actuales y ediciones especiales de los clubes y selecciones que vivís.',
+  whatsapp: '5490000000000',                 // ← REEMPLAZAR por tu número (código de país + área + número, sin + ni espacios)
+  currency: '$',
+  sizes: ['S','M','L','XL','XXL','3XL','4XL'],  // lista completa de talles (podés sumar o quitar)
+  defaultMax: '4XL',                         // talle más grande que se ofrece por defecto en todas las camisetas
+  about: 'Somos una tienda argentina de camisetas de fútbol. Trabajamos modelos actuales, retro y ediciones limitadas. Enviamos a todo el país y coordinamos cada compra por WhatsApp.'
+};
+
+/* LIGAS Y EQUIPOS: [id, nombre, color1, color2, sigla].
+   Cada equipo tiene su escudo en images/escudos/<id>.jpg (reemplazalo por el real con el mismo nombre). */
+const LEAGUES = [
+  {id:'laliga',name:'La Liga',teams:[
+    ['rm','Real Madrid','#f4f4f4','#c9a640','RM'],
+    ['fcb','Barcelona','#a50044','#004d98','FCB'],
+    ['atm','Atlético de Madrid','#cb3524','#f4f4f4','ATM'],
+    ['sev','Sevilla','#f4f4f4','#d11a1a','SFC'],
+    ['bet','Real Betis','#0bb363','#f4f4f4','RBB'],
+    ['vil','Villarreal','#f7d117','#0b4ea2','VIL'],
+    ['val','Valencia','#f4f4f4','#111111','VAL'],
+    ['ath','Athletic Bilbao','#d11a1a','#f4f4f4','ATH'],
+    ['rso','Real Sociedad','#1e5aa8','#f4f4f4','RSO'],
+    ['gir','Girona','#d11a1a','#f4f4f4','GIR'],
+    ['esp','RCD Espanyol','#1e5aa8','#f4f4f4','ESP']
+  ]},
+  {id:'premier',name:'Premier League',teams:[
+    ['mu','Manchester United','#d11a1a','#111111','MUFC'],
+    ['ars','Arsenal','#d11a1a','#f4f4f4','ARS'],
+    ['mc','Manchester City','#8fc9f0','#f4f4f4','MCFC'],
+    ['che','Chelsea','#1d4aa8','#f4f4f4','CFC'],
+    ['tot','Tottenham','#f4f4f4','#0b1f4d','THFC'],
+    ['new','Newcastle United','#111111','#f4f4f4','NUFC'],
+    ['avl','Aston Villa','#7b1e3a','#8fc9f0','AVFC'],
+    ['whu','West Ham United','#7b1e3a','#8fc9f0','WHU'],
+    ['eve','Everton','#1e5aa8','#f4f4f4','EFC'],
+    ['bha','Brighton','#1e6fd1','#f4f4f4','BHA'],
+    ['cry','Crystal Palace','#1e5aa8','#d11a1a','CPFC'],
+    ['ful','Fulham','#f4f4f4','#111111','FFC'],
+  ]},
+  {id:'ligue1',name:'Ligue 1',teams:[
+    ['psg','PSG','#0b1f4d','#d11a1a','PSG'],
+    ['om','Olympique de Marsella','#f4f4f4','#1eaadc','OM'],
+    ['ol','Olympique Lyonnais','#f4f4f4','#1e3a8a','OL'],
+    ['mon','AS Monaco','#d11a1a','#f4f4f4','ASM'],
+    ['str','Strasbourg','#1e5aa8','#f4f4f4','RCSA']
+  ]},
+  {id:'seriea',name:'Serie A',teams:[
+    ['inm','Inter de Milán','#0b3a8a','#111111','INT'],
+    ['mil','AC Milan','#d11a1a','#111111','ACM'],
+    ['rom','Roma','#8b1e2f','#f4a300','ROM'],
+    ['nap','Napoli','#2e8fd8','#f4f4f4','NAP'],
+    ['laz','Lazio','#8fc9f0','#f4f4f4','LAZ'],
+    ['fio','Fiorentina','#6a2c91','#f4f4f4','ACF'],
+    ['par','Parma','#f4f4f4','#f4c20d','PAR'],
+    ['ata','Atalanta','#1e5aa8','#111111','ATA'],
+    ['tor','Torino','#7b1e2f','#f4f4f4','TOR'],
+    ['ven','Venezia','#111111','#2e8f4f','VEN']
+  ]},
+  {id:'bundesliga',name:'Bundesliga',teams:[
+    ['bay','Bayern Múnich','#d11a1a','#f4f4f4','BAY'],
+    ['bvb','Borussia Dortmund','#f7d117','#111111','BVB'],
+    ['rbl','RB Leipzig','#f4f4f4','#d11a1a','RBL'],
+    ['b04','Bayer Leverkusen','#d11a1a','#111111','B04']
+  ]},
+  {id:'brasileiro',name:'Brasileirao',teams:[
+    ['fla','Flamengo','#d11a1a','#111111','FLA'],
+    ['cor','Corinthians','#f4f4f4','#111111','SCCP'],
+    ['pal','Palmeiras','#1e7a3c','#f4f4f4','PAL'],
+    ['vas','Vasco da Gama','#f4f4f4','#111111','VAS'],
+    ['spf','São Paulo FC','#f4f4f4','#d11a1a','SPFC'],
+    ['cam','Atlético Mineiro','#111111','#f4f4f4','CAM'],
+    ['flu','Fluminense','#7b1e3a','#1e7a3c','FLU'],
+    ['gre','Grêmio','#1e8fd8','#111111','GRE'],
+    ['inr','Internacional','#d11a1a','#f4f4f4','INT'],
+    ['bot','Botafogo','#111111','#f4f4f4','BOT'],
+    ['cap','Athletico Paranaense','#d11a1a','#111111','CAP'],
+    ['san','Santos','#f4f4f4','#111111','SAN'],
+    ['cru','Cruzeiro','#1e5aa8','#f4f4f4','CRU'],
+    ['bah','Bahia','#1e5aa8','#d11a1a','BAH'],
+    ['spt','Sport Recife','#d11a1a','#111111','SPT'],
+    ['for','Fortaleza','#1e5aa8','#d11a1a','FOR']
+  ]},
+  {id:'selecciones',name:'Selecciones',teams:[
+    ['s-arg','Argentina','#7fc8f8','#f4f4f4','ARG'],
+    ['s-esp','España','#d11a1a','#f4c20d','ESP'],
+    ['s-ger','Alemania','#f4f4f4','#111111','GER'],
+    ['s-por','Portugal','#8b1e2f','#1e7a3c','POR'],
+    ['s-ita','Italia','#1e5aa8','#f4f4f4','ITA'],
+    ['s-fra','Francia','#0b2a7a','#f4f4f4','FRA'],
+    ['s-bra','Brasil','#f7d117','#1e7a3c','BRA'],
+    ['s-eng','Inglaterra','#f4f4f4','#0b1f4d','ENG'],
+    ['s-col','Colombia','#f7d117','#1e3a8a','COL'],
+    ['s-ned','Países Bajos','#f2761e','#111111','NED'],
+    ['s-jpn','Japón','#1e3a8a','#f4f4f4','JPN'],
+    ['s-uru','Sudamerica','#8fc9f0','#111111','URU'],
+    ['s-afr','Senegal y Marruecos','#1e7a3c','#d11a1a','AFR'],
+    ['s-cro','Croacia y Bélgica','#d11a1a','#f4f4f4','CRO']
+  ]},
+  {id:'argentina',name:'Liga Argentina',teams:[
+    ['boc','Boca Juniors','#0e2f6b','#f4c20d','CABJ'],
+    ['riv','River Plate','#f4f4f4','#d11a1a','CARP'],
+    ['otr','Otros equipos','#2e7d4f','#f4f4f4','+']
+  ]}
+];
+const TEAMS = LEAGUES.flatMap(l => l.teams.map(([id,name,c1,c2,ab]) => ({id,name,c1,c2,ab,league:l.id})));
+
+/* PRODUCTOS (máximo 30 por equipo). Para agregar una camiseta, copiá una línea y cambiá los datos.
+   team = id del equipo | model | season | price | style | feat:true = carrusel
+   Talles: por defecto se ofrece hasta CONFIG.defaultMax. Para una camiseta que llega solo hasta XXL escribí maxSize:'XXL';
+   o para una lista propia: sizes:['S','M','L']. La foto se busca sola en images/camisetas/<nombre-del-club>-01.jpg (ej: real-madrid-01.jpg, boca-juniors-01.jpg), -02.jpg, -03.jpg...
+   según el orden en que aparecen los productos de ese equipo. O escribí img:'images/camisetas/mi-foto.jpg'. */
+const MAX_PER_TEAM = 30;
+const PRODUCTS = [
+  {team:'rm',model:'Mens Real Madrid Home',season:'2025/26',price:55000,style:'solid',feat:true},
+  {team:'rm',model:'Mens Real Madrid Home',season:'2026/27',price:55000,style:'solid'},
+  {team:'rm',model:'Mens Real Madrid away',season:'2025/26',price:55000,style:'hoops'},
+  {team:'rm',model:'Real Madrid Special Edition Polo Fans',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'rm',model:'Mens Real Madrid Special Edition Black',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'rm',model:'Real Madrid AD Special Edition White',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'rm',model:'Real Madrid AD Special Edition Black White',season:'2026/27',price:55000,style:'solid'},
+  {team:'rm',model:'Mens Real Madrid goalkeeper black',season:'2026/27',price:55000,style:'stripes'},
+  {team:'rm',model:'Men Jerseys soccer Real Madrid',season:'2025/26',price:55000,style:'solid'},
+  {team:'rm',model:'Mens Real Madrid Blue casual style',season:'2025/26',price:55000,style:'sash'},
+  {team:'fcb',model:'Mens Barcelona home',season:'2025/26',price:55000,style:'stripes',feat:true},
+  {team:'fcb',model:' Barcelona Third Away Black',season:'2027/28',price:55000,style:'solid'},
+  {team:'fcb',model:'Barcelona Beige Special Edition',season:'2026/27',price:55000,style:'hoops'},
+  {team:'fcb',model:'Barcelona Pre Match Fans Training',season:'2026/27',price:55000,style:'stripes',tag:'retro'},
+  {team:'fcb',model:'Mens Barcelona orange',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'fcb',model:'Mens Barcelona Home Fans Soccer Jersey',season:'2027/28',price:55000,style:'sash',tag:'especial'},
+  {team:'fcb',model:'Barcelona Special Edition Fans Soccer Jersey',season:'2026/27',price:55000,style:'solid'},
+  {team:'fcb',model:'Barcelona Special Edition Polo',season:'2026/27',price:55000,style:'stripes'},
+  {team:'fcb',model:'Barcelona four away Fan Version Soccer',season:'2026/27',price:55000,style:'solid'},
+  {team:'fcb',model:'Barcelona Home Leaked',season:'2026/27',price:55000,style:'sash'},
+  {team:'atm',model:'Mens Atletico Madrid home jersey soccer',season:'2025/26',price:55000,style:'solid'},
+  {team:'atm',model:'Mens Atletico Madrid Third away blue',season:'2025/26',price:55000,style:'solid'},
+  {team:'atm',model:'Mens Atletico Madrid Polo Special Edition',season:'2026/27',price:55000,style:'hoops'},
+  {team:'atm',model:'Mens Atletico Madrid Third Away',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'atm',model:'Mens Atletico Madrid home',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'atm',model:'Mens Atletico Madrid blue',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'atm',model:'Mens Atletico Madrid black red',season:'2025/26',price:55000,style:'solid'},
+  {team:'atm',model:'Mens Atletico Madrid away blue',season:'2025/26',price:55000,style:'stripes'},
+  {team:'atm',model:'Mens Atletico Madrid blue jersey soccer',season:'2025/26',price:55000,style:'solid'},
+  {team:'atm',model:'Mens Atletico Madrid away',season:'2026/27',price:55000,style:'sash'},
+  {team:'sev',model:'Sevilla #16 Commemorative Edition',season:'2026/27',price:55000,style:'solid'},
+  {team:'sev',model:'Sevilla White Fans Soccer',season:'2026/27',price:55000,style:'solid'},
+  {team:'sev',model:'Mens Sevilla home White',season:'2025/26',price:55000,style:'hoops'},
+  {team:'sev',model:'Mens Sevilla third away red',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'sev',model:'Sevilla Matte Brown Fans',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'sev',model:'Sevilla home white Fans',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'sev',model:'Mens Sevilla White Black Red',season:'2025/26',price:55000,style:'solid'},
+  {team:'sev',model:'Sevilla Special Edition Red',season:'2026/27',price:55000,style:'stripes'},
+  {team:'sev',model:'Sevilla White Retro Version',season:'2026/27',price:55000,style:'solid'},
+  {team:'sev',model:'Sevilla White Polo Shirt',season:'2026/27',price:55000,style:'sash'},
+  {team:'bet',model:'Mens Real Betis UECL Finals',season:'2025/26',price:55000,style:'solid'},
+  {team:'bet',model:'Mens Real Betis home green white',season:'2025/26',price:55000,style:'solid'},
+  {team:'bet',model:'Mens Real Betis away blue',season:'2025/26',price:55000,style:'hoops'},
+  {team:'bet',model:'Real Betis Commemorative Edition Retro',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'bet',model:'Mens Real Betis Special Edition black white',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'bet',model:'Mens Real Betis Pre-match',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'bet',model:'Mens Real Betis goalkeeper white',season:'2025/26',price:55000,style:'solid'},
+  {team:'bet',model:'Mens Real Betis blackish',season:'2025/26',price:55000,style:'stripes'},
+  {team:'bet',model:'Mens Real Betis training suit green',season:'2025/26',price:55000,style:'solid'},
+  {team:'bet',model:'Mens Real Betis Special Edition',season:'2025/26',price:55000,style:'sash'},
+  {team:'vil',model:'Villarreal Yellow home Fans',season:'2026/27',price:55000,style:'solid'},
+  {team:'vil',model:'Villarreal Yellow Polo Special Edition',season:'2026/27',price:55000,style:'solid'},
+  {team:'vil',model:'Villarreal Yellow Special',season:'2025/26',price:55000,style:'hoops'},
+  {team:'vil',model:'Mens Villarreal away soccer jersey',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'vil',model:'Mens Villarreal home yellow soccer jersey',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'val',model:'Valencia Black Polo Special Edition',season:'2026/27',price:55000,style:'solid'},
+  {team:'val',model:'Mens Valencia Third away yellow',season:'2025/26',price:55000,style:'solid'},
+  {team:'val',model:'Mens Valencia red away soccer ',season:'2025/26',price:55000,style:'hoops'},
+  {team:'val',model:'Mens Valencia home white soccer Jersey',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'val',model:'Mens Valencia white Home',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'ath',model:'Mens Athletic Bilbao red',season:'2025/26',price:55000,style:'solid'},
+  {team:'ath',model:'Mens Athletic Bilbao Fluorescent Green',season:'2026/27',price:55000,style:'hoops'},
+  {team:'ath',model:'Mens Athletic Bilbao 125th Anniversary',season:'2026/27',price:55000,style:'stripes',tag:'retro'},
+  {team:'ath',model:'Mens Athletic Bilbao home',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'ath',model:'Mens Athletic Bilbao away black',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'ath',model:'Mens Athletic Bilbao Fourth away red',season:'2025/26',price:55000,style:'solid'},
+  {team:'ath',model:'Mens Athletic Bilbao Third away light green',season:'2025/26',price:55000,style:'stripes'},
+  {team:'ath',model:'Mens Athletic Bilbao Special Edition',season:'2025/26',price:55000,style:'solid'},
+  {team:'ath',model:'Mens Athletic Bilbao red goalkeeper',season:'2025/26',price:55000,style:'sash'},
+  {team:'rso',model:'Mens Real Sociedad home White Blue',season:'2026/27',price:55000,style:'solid'},
+  {team:'rso',model:'Mens Real Sociedad White Blue Special Edition',season:'2025/26',price:55000,style:'solid'},
+  {team:'rso',model:'Mens Real Sociedad Away Black',season:'2026/27',price:55000,style:'hoops'},
+  {team:'rso',model:'Mens Real Sociedad away soccer jersey',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'rso',model:'Mens Real Sociedad home soccer jersey',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'rso',model:'Mens Real Sociedad third away red',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'gir',model:'Mens Girona home red soccer',season:'2026/27',price:55000,style:'solid'},
+  {team:'gir',model:'Mens Girona away black soccer',season:'2026/27',price:55000,style:'solid'},
+  {team:'gir',model:'Mens Girona home white',season:'2025/26',price:55000,style:'hoops'},
+  {team:'gir',model:'Mens Girona away yellow',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'esp',model:'Mens RCD Espanyol Away',season:'2026/27',price:55000,style:'solid'},
+  {team:'esp',model:'Mens RCD Espanyol Home Blue White',season:'2026/27',price:55000,style:'solid'},
+  {team:'esp',model:'Mens RCD Espanyol Blue Special Edition',season:'2026/27',price:55000,style:'hoops'},
+  {team:'esp',model:'Mens RCD Espanyol Yellow 125th Anniversary',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'esp',model:'Mens RCD Espanyol away white ',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'esp',model:'Mens RCD Espanyol Home blue',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'esp',model:'Mens RCD Espanyol Third away blue',season:'2025/26',price:55000,style:'solid'},
+  {team:'esp',model:'Mens RCD Espanyol Third away green',season:'2026/27',price:55000,style:'stripes'},
+  {team:'mu',model:'Mens Manchester United red home',season:'2025/26',price:55000,style:'solid'},
+  {team:'mu',model:'Mens Manchester United away',season:'2025/26',price:55000,style:'solid'},
+  {team:'mu',model:'Manchester United Casual Edition Black',season:'2026/27',price:55000,style:'hoops'},
+  {team:'mu',model:'Manchester United Casual Edition Red',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'mu',model:'Mens Manchester United Home',season:'2027/28',price:55000,style:'sash',tag:'retro'},
+  {team:'mu',model:'Manchester United Retro Edition Polo Blue',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'mu',model:'Manchester United Retro Edition Polo Black',season:'2026/27',price:55000,style:'solid'},
+  {team:'mu',model:'Mens Manchester United Polo Special Edition',season:'2026/27',price:55000,style:'stripes'},
+  {team:'mu',model:'Mens Manchester United Polo Special Edition',season:'2026/27',price:55000,style:'solid'},
+  {team:'mu',model:'Manchester United Casual Edition',season:'2026/27',price:55000,style:'sash'},
+  {team:'ars',model:'Mens Arsenal red home',season:'2025/26',price:55000,style:'solid',feat:true},
+  {team:'ars',model:'Arsenal Special Edition Blue',season:'2025/26',price:55000,style:'hoops'},
+  {team:'ars',model:'Mens Arsenal Third Away Black',season:'2027/28',price:55000,style:'hoops'},
+  {team:'ars',model:'Mens Arsenal Casual Edition',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'ars',model:'Mens Arsenal Home Red',season:'2027/28',price:55000,style:'sash',tag:'retro'},
+  {team:'ars',model:'Mens Arsenal Green Special Edition',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'ars',model:'Mens Arsenal Pre Match Black',season:'2026/27',price:55000,style:'solid'},
+  {team:'ars',model:'Mens Arsenal EQT royal blue',season:'2026/27',price:55000,style:'stripes'},
+  {team:'ars',model:'Mens Arsenal EQT Red',season:'2026/27',price:55000,style:'solid'},
+  {team:'ars',model:'Mens Arsenal Version Soccer',season:'2026/27',price:55000,style:'sash'},
+  {team:'mc',model:'Mens Manchester City',season:'2025/26',price:55000,style:'solid',feat:true},
+  {team:'mc',model:'Mens Manchester City black away',season:'2025/26',price:55000,style:'solid'},
+  {team:'mc',model:'Mens Manchester City Home Blue',season:'2027/28',price:55000,style:'hoops'},
+  {team:'mc',model:'Mens Manchester City Special Edition',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'mc',model:'Mens Manchester City away',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'mc',model:'Mens Manchester City Third away',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'mc',model:'Mens Manchester City Fourth Away',season:'2025/26',price:55000,style:'solid'},
+  {team:'mc',model:'Mens Manchester City Special Edition',season:'2025/26',price:55000,style:'stripes'},
+  {team:'mc',model:'Mens Manchester City Black and Yellow Concept',season:'2024/25',price:55000,style:'solid'},
+  {team:'mc',model:'Mens Manchester City Polo Special Edition',season:'2026/27',price:55000,style:'sash'},
+  {team:'che',model:'Mens Chelsea home',season:'2025/26',price:55000,style:'solid'},
+  {team:'che',model:'Mens Chelsea Away White',season:'2027/28',price:55000,style:'solid'},
+  {team:'che',model:'Mens Chelsea Third Away',season:'2027/28',price:55000,style:'hoops'},
+  {team:'che',model:'Mens Chelsea Home Blue',season:'2027/28',price:55000,style:'solid',tag:'retro'},
+  {team:'che',model:'Mens Chelsea Blue',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'che',model:'Mens Chelsea blue Casual Edition',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'che',model:'Mens Chelsea third away ',season:'2026/27',price:55000,style:'solid'},
+  {team:'che',model:'Mens Chelsea home blue',season:'2026/27',price:55000,style:'stripes'},
+  {team:'che',model:'Mens Chelsea away black',season:'2026/27',price:55000,style:'solid'},
+  {team:'che',model:'Mens Chelsea White Casual',season:'2025/26',price:55000,style:'sash'},
+  {team:'tot',model:'Mens Tottenham Hotspur white',season:'2026/27',price:55000,style:'solid'},
+  {team:'tot',model:'Mens Tottenham Hotspur Black Special Edition',season:'2026/27',price:55000,style:'solid'},
+  {team:'tot',model:'Mens Tottenham Hotspur 125th anniversary',season:'2025/26',price:55000,style:'hoops'},
+  {team:'tot',model:'Mens Tottenham Hotspur home ',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'tot',model:'Mens Tottenham Hotspur Third away yellow',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'tot',model:'Mens Tottenham Hotspur black',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'tot',model:'Mens Tottenham Hotspur polo Pre match',season:'2025/26',price:55000,style:'solid'},
+  {team:'tot',model:'Mens Tottenham Hotspur Special Edition',season:'2026/27',price:55000,style:'stripes'},
+  {team:'tot',model:'Mens Tottenham Hotspur home',season:'2025/26',price:55000,style:'solid'},
+  {team:'tot',model:'Mens Tottenham Hotspur away Jersey',season:'2025/26',price:55000,style:'sash'},
+  {team:'new',model:'Mens Newcastle Grey',season:'2026/27',price:55000,style:'stripes'},
+  {team:'new',model:'Newcastle Away',season:'2026/27',price:55000,style:'solid'},
+  {team:'new',model:'Newcastle Home',season:'2026/27',price:55000,style:'hoops'},
+  {team:'new',model:'Mens Newcastle black ',season:'2026/27',price:55000,style:'stripes',tag:'retro'},
+  {team:'new',model:'Mens Newcastle Special Edition',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'new',model:'Mens Newcastle royal blue casual style',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'new',model:'Mens Newcastle white',season:'2025/26',price:55000,style:'solid'},
+  {team:'new',model:'Mens Newcastle Third away blue ',season:'2025/26',price:55000,style:'stripes'},
+  {team:'new',model:'Mens Newcastle home black white',season:'2025/26',price:55000,style:'solid'},
+  {team:'new',model:'Mens Newcastle pink',season:'2025/26',price:55000,style:'sash'},
+  {team:'avl',model:'Mens Aston Villa Third Away ',season:'2027/28',price:55000,style:'solid'},
+  {team:'avl',model:'Mens Aston Villa Away Black',season:'2026/27',price:55000,style:'solid'},
+  {team:'avl',model:'Mens Aston Villa third away',season:'2026/27',price:55000,style:'hoops'},
+  {team:'avl',model:'Aston Villa Third UEL Finals Edition',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'avl',model:'Aston Villa Grey Black Special Edition',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'avl',model:'Aston Villa Green Special Edition',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'avl',model:'Aston Villa Black Special',season:'2025/26',price:55000,style:'solid'},
+  {team:'avl',model:'Mens Aston Villa home',season:'2025/26',price:55000,style:'stripes'},
+  {team:'avl',model:'Mens Aston Villa red Jersey',season:'2025/26',price:55000,style:'solid'},
+  {team:'avl',model:'Aston Villa 125th Anniversary Black',season:'2025/26',price:55000,style:'sash'},
+  {team:'whu',model:'Mens West Ham United home',season:'2026/27',price:55000,style:'solid'},
+  {team:'whu',model:'Mens West Ham United away',season:'2026/27',price:55000,style:'solid'},
+  {team:'whu',model:'Mens West Ham United Third away black',season:'2025/26',price:55000,style:'hoops'},
+  {team:'whu',model:'Mens West Ham United ',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'whu',model:'Mens West Ham United home',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'eve',model:'Mens Everton Third Away Fans',season:'2026/27',price:55000,style:'solid'},
+  {team:'eve',model:'Mens Everton away white',season:'2026/27',price:55000,style:'solid'},
+  {team:'eve',model:'Mens Everton home blue',season:'2026/27',price:55000,style:'hoops'},
+  {team:'eve',model:'Mens Everton black pink',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'eve',model:'Mens Everton Third away black',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'eve',model:'Mens Everton blue',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'eve',model:'Mens Everton fourth away black ',season:'2025/26',price:55000,style:'solid'},
+  {team:'eve',model:'Mens Everton away Soccer Jersey',season:'2025/26',price:55000,style:'stripes'},
+  {team:'eve',model:'Mens Everton home Soccer Jersey ',season:'2025/26',price:55000,style:'solid'},
+  {team:'bha',model:'Brighton 125th Anniversary',season:'2026/27',price:55000,style:'hoops'},
+  {team:'bha',model:'Brighton Third Away Green',season:'2026/27',price:55000,style:'solid'},
+  {team:'bha',model:'Brighton away white',season:'2026/27',price:55000,style:'hoops'},
+  {team:'bha',model:'Brighton home Blue',season:'2026/27',price:55000,style:'hoops',tag:'retro'},
+  {team:'bha',model:'Brighton 125th Anniversary Blue Polo',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'bha',model:'Mens Brighton White purple',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'bha',model:'Mens Brighton away',season:'2025/26',price:55000,style:'solid'},
+  {team:'bha',model:'Mens Brighton home',season:'2025/26',price:55000,style:'stripes'},
+  {team:'cry',model:'Mens Crystal Palace Away Black',season:'2026/27',price:55000,style:'solid'},
+  {team:'cry',model:'Mens Crystal Palace Third Away',season:'2026/27',price:55000,style:'solid'},
+  {team:'cry',model:'Mens Crystal Palace home white',season:'2026/27',price:55000,style:'hoops'},
+  {team:'cry',model:'Mens Crystal Palace Limited Edition',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'cry',model:'Mens Crystal Palace Third away',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'cry',model:'Mens Crystal Palace yellow',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'cry',model:'Mens Crystal Palace home Soccer Jersey',season:'2025/26',price:55000,style:'solid'},
+  {team:'ful',model:'Mens Fulham away red black',season:'2026/27',price:55000,style:'solid'},
+  {team:'ful',model:'Mens Fulham home white',season:'2026/27',price:55000,style:'solid'},
+  {team:'ful',model:'Mens Fulham away black red',season:'2024/25',price:55000,style:'hoops'},
+  {team:'ful',model:'Mens Fulham new home white',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'ful',model:'Mens Fulham home white Fans ',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'psg',model:'Mens PSG Home blue',season:'2025/26',price:55000,style:'sash',feat:true},
+  {team:'psg',model:'Mens PSG Third away red ',season:'2025/26',price:55000,style:'solid'},
+  {team:'psg',model:'PSG Fourth Away Grey',season:'2026/27',price:55000,style:'hoops'},
+  {team:'psg',model:'PSG Home Leak Blue',season:'2027/28',price:55000,style:'sash',tag:'retro'},
+  {team:'psg',model:'PSG Concept Edition Grey ',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'psg',model:'PSG Pre-Match Version Socce Jersey',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'psg',model:'PSG Pre-Match Version Socce Jersey',season:'2026/27',price:55000,style:'solid'},
+  {team:'psg',model:'Mens PSG Paris Special Edition Training Shirts',season:'2026/27',price:55000,style:'stripes'},
+  {team:'psg',model:'PSG Special Edition Version socce jersey',season:'2026/27',price:55000,style:'solid'},
+  {team:'psg',model:'PSG away white Soccer jersey',season:'2026/27',price:55000,style:'sash'},
+  {team:'om',model:'Mens Marseille Third away',season:'2025/26',price:55000,style:'solid'},
+  {team:'om',model:'Mens Marseille home white',season:'2025/26',price:55000,style:'solid'},
+  {team:'om',model:'Mens Marseille away black',season:'2025/26',price:55000,style:'hoops'},
+  {team:'om',model:'Marseille third away white',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'om',model:'Marseille Anniversary',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'om',model:'Marseille away blue ',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'om',model:'Marseille Home',season:'2026/27',price:55000,style:'solid'},
+  {team:'om',model:'Mens Marseille Special Edition yellow',season:'2025/26',price:55000,style:'stripes'},
+  {team:'om',model:'Mens Marseille black special edition',season:'2024/25',price:55000,style:'solid'},
+  {team:'om',model:'Mens Marseille home Fan Edition white',season:'2026',price:55000,style:'sash'},
+  {team:'ol',model:'Lyon Third Away black ',season:'2025/26',price:55000,style:'solid'},
+  {team:'ol',model:'Lyon Home white Fans',season:'2026/27',price:55000,style:'solid'},
+  {team:'ol',model:'Lyon Away red ',season:'2026/27',price:55000,style:'hoops'},
+  {team:'ol',model:'Lyon Red Fans',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'ol',model:'Mens Lyon Third away ',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'ol',model:'Mens Lyon home white',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'ol',model:'Mens Lyon blue away Soccer Jersey',season:'2025/26',price:55000,style:'solid'},
+  {team:'ol',model:'Mens Lyon white',season:'2025/26',price:55000,style:'stripes'},
+  {team:'ol',model:'Mens Lyon Anniversary Edition Soccer',season:'2025/26',price:55000,style:'solid'},
+  {team:'mon',model:'Mens AS Monaco Third Away',season:'2026/27',price:55000,style:'solid'},
+  {team:'mon',model:'Mens AS Monaco away',season:'2026/27',price:55000,style:'solid'},
+  {team:'mon',model:'Mens AS Monaco home',season:'2026/27',price:55000,style:'hoops'},
+  {team:'mon',model:'Mens AS Monaco Third away yellow',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'mon',model:'Mens AS Monaco Third away green',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'mon',model:'Mens AS Monaco away white',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'mon',model:'Mens AS Monaco home Red and white',season:'2025/26',price:55000,style:'solid'},
+  {team:'mon',model:'Mens AS Monaco Special Edition Jersey',season:'2025/26',price:55000,style:'stripes'},
+  {team:'str',model:'Mens Strasbourg Third Away Blue',season:'2026/27',price:55000,style:'solid'},
+  {team:'str',model:'Mens Strasbourg Away White',season:'2026/27',price:55000,style:'solid'},
+  {team:'str',model:'Mens Strasbourg Home Blue',season:'2026/27',price:55000,style:'hoops'},
+  {team:'str',model:'Mens Strasbourg Third away black',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'str',model:'Mens Strasbourg away white',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'str',model:'Mens Strasbourg home blue',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'inm',model:'Mens Inter Milan blue Home',season:'2025/26',price:55000,style:'stripes'},
+  {team:'inm',model:'Mens Inter Milan third away',season:'2025/26',price:55000,style:'solid'},
+  {team:'inm',model:'Mens Inter Milan Black Training',season:'2026/27',price:55000,style:'hoops'},
+  {team:'inm',model:'Mens Inter Milan Home Blue Black',season:'2027/28',price:55000,style:'stripes',tag:'retro'},
+  {team:'inm',model:'Mens Inter Milan away white',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'inm',model:'Mens Inter Milan White Special Edition',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'inm',model:'Mens Inter Milan away soccer Jersey',season:'2025/26',price:55000,style:'solid'},
+  {team:'inm',model:'Mens Inter Milan Third Away Grey',season:'2025/26',price:55000,style:'stripes'},
+  {team:'inm',model:'Mens Inter Milan black',season:'2026/27',price:55000,style:'solid'},
+  {team:'inm',model:'Mens Inter Milan Away Special Edition',season:'2024/25',price:55000,style:'sash'},
+  {team:'mil',model:'Mens AC Milan red home',season:'2025/26',price:55000,style:'stripes'},
+  {team:'mil',model:'AC Milan Home Fans',season:'2027/28',price:55000,style:'solid'},
+  {team:'mil',model:'AC Milan Away White',season:'2027/28',price:55000,style:'hoops'},
+  {team:'mil',model:'AC Milan AD Special Edition red black',season:'2026/27',price:55000,style:'stripes',tag:'retro'},
+  {team:'mil',model:'AC Milan AD Special Edition white ',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'mil',model:'AC Milan Home',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'mil',model:'Mens AC Milan Fourth away white',season:'2025/26',price:55000,style:'solid'},
+  {team:'mil',model:'Mens AC Milan white',season:'2026/27',price:55000,style:'stripes'},
+  {team:'mil',model:'Mens AC Milan Third away yellow',season:'2025/26',price:55000,style:'solid'},
+  {team:'mil',model:'Mens AC Milan Fourth away red',season:'2026/27',price:55000,style:'sash'},
+  {team:'rom',model:'Mens Roma home red',season:'2025/26',price:55000,style:'solid'},
+  {team:'rom',model:'Mens Roma Green',season:'2025/26',price:55000,style:'solid'},
+  {team:'rom',model:'Mens Roma Third Away',season:'2026/27',price:55000,style:'hoops'},
+  {team:'rom',model:'Mens Roma home red',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'rom',model:'Mens Roma casual version white',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'rom',model:'Mens Roma White soccer',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'rom',model:'Mens Roma Third away white',season:'2025/26',price:55000,style:'solid'},
+  {team:'rom',model:'Mens Roma home red',season:'2024/25',price:55000,style:'stripes'},
+  {team:'rom',model:'Mens Roma home red',season:'2025/26',price:55000,style:'solid'},
+  {team:'rom',model:'Mens Roma away yellow',season:'2025/26',price:55000,style:'sash'},
+  {team:'nap',model:'Mens Napoli home blue',season:'2025/26',price:55000,style:'stripes'},
+  {team:'nap',model:'Napoli Fourth Away Black',season:'2026/27',price:55000,style:'solid'},
+  {team:'nap',model:'Napoli away white',season:'2026/27',price:55000,style:'hoops'},
+  {team:'nap',model:'Napoli Royal blue',season:'2026/27',price:55000,style:'stripes',tag:'retro'},
+  {team:'nap',model:'Mens Napoli White Blue',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'nap',model:'Mens Napoli Red',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'nap',model:'Mens Napoli Third away black',season:'2025/26',price:55000,style:'solid'},
+  {team:'nap',model:'Mens Napoli white',season:'2025/26',price:55000,style:'stripes'},
+  {team:'nap',model:'Mens Napoli blue Fourth',season:'2025/26',price:55000,style:'solid'},
+  {team:'nap',model:'No disponible',season:'',price:0,style:'solid'},
+  {team:'laz',model:'Mens Lazio Home',season:'2026/27',price:55000,style:'solid'},
+  {team:'laz',model:'Mens Lazio Away White',season:'2026/27',price:55000,style:'solid'},
+  {team:'laz',model:'Mens Lazio Third Away',season:'2026/27',price:55000,style:'hoops'},
+  {team:'laz',model:'Mens Lazio Third away blue',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'laz',model:'Mens Lazio away white',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'laz',model:'Mens Lazio home blue',season:'2025',price:55000,style:'sash',tag:'especial'},
+  {team:'fio',model:'Mens Fiorentina Away White',season:'2026/27',price:55000,style:'solid'},
+  {team:'fio',model:'Mens Fiorentina Black ',season:'2026/27',price:55000,style:'solid'},
+  {team:'fio',model:'Mens Fiorentina home Purple',season:'2025/26',price:55000,style:'hoops'},
+  {team:'fio',model:'Mens Fiorentina Anniversary ',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'par',model:'Mens Parma Home White',season:'2025/26',price:55000,style:'solid'},
+  {team:'par',model:'Mens Parma Calcio home white',season:'2025/26',price:55000,style:'solid'},
+  {team:'par',model:'Mens Parma Third Away Black',season:'2026/27',price:55000,style:'hoops'},
+  {team:'par',model:'Men’s Parma Calcio Third away white',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'par',model:'Parma Calcio home Black and white',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'ata',model:'Mens Atalanta Fourth Away',season:'2026/27',price:55000,style:'solid'},
+  {team:'ata',model:'Mens Atalanta Third Away',season:'2026/27',price:55000,style:'solid'},
+  {team:'ata',model:'Mens Atalanta Away White',season:'2025/26',price:55000,style:'hoops'},
+  {team:'ata',model:'Mens Atalanta home blue jersey',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'ata',model:'Mens Atalanta home blue',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'ata',model:'Mens Atalanta home',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'ata',model:'Mens Atalanta blue Home',season:'2025/26',price:55000,style:'solid'},
+  {team:'tor',model:'Mens Torino 125th Anniversary Red',season:'2026/27',price:55000,style:'solid'},
+  {team:'tor',model:'Mens Torino Third Away',season:'2026/27',price:55000,style:'solid'},
+  {team:'tor',model:'Mens Torino Home Red',season:'2026/27',price:55000,style:'hoops'},
+  {team:'tor',model:'Mens Torino Away White',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'tor',model:'Mens Torino Commemorative Edition black',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'tor',model:'Mens Torino away white',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'tor',model:'Mens Torino Home red',season:'2025/26',price:55000,style:'solid'},
+  {team:'ven',model:'Mens Venezia FC Fourth Away',season:'2026/27',price:55000,style:'solid'},
+  {team:'ven',model:'Mens Venezia FC Third Away',season:'2026/27',price:55000,style:'solid'},
+  {team:'ven',model:'Mens Venezia FC Away',season:'2026/27',price:55000,style:'hoops'},
+  {team:'ven',model:'Mens Venezia FC Home Black',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'ven',model:'Mens Venezia FC home',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'ven',model:'Mens Venezia FC Away',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'bay',model:'Bayern Munich Home',season:'2026/27',price:55000,style:'solid',feat:true},
+  {team:'bay',model:'Mens Bayern Munich Grey',season:'2026/27',price:55000,style:'solid'},
+  {team:'bay',model:'Mens Bayern Munich Away',season:'2027/28',price:55000,style:'hoops'},
+  {team:'bay',model:'Mens Bayern Munich Special Edition Off White',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'bay',model:'Mens Bayern Munich Third Away',season:'2027/28',price:55000,style:'sash',tag:'retro'},
+  {team:'bay',model:'Mens Bayern Munich Special Edition White',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'bay',model:'Mens Bayern Munich Joint Edition',season:'2026/27',price:55000,style:'solid'},
+  {team:'bay',model:'Mens Bayern Munich Third away',season:'2025/26',price:55000,style:'stripes'},
+  {team:'bay',model:'Mens Bayern Munich red home',season:'2025/26',price:55000,style:'solid'},
+  {team:'bay',model:'Mens Bayern Munich Brown Red Casual Edition',season:'2025/26',price:55000,style:'sash'},
+  {team:'bvb',model:'Borussia Dortmund Home',season:'2027/28',price:55000,style:'solid'},
+  {team:'bvb',model:'Borussia Dortmund away',season:'2026/27',price:55000,style:'solid'},
+  {team:'bvb',model:'Mens Borussia Dortmund home yellow',season:'2026/27',price:55000,style:'hoops'},
+  {team:'bvb',model:'Mens Borussia Dortmund home',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'bvb',model:'Borussia Dortmund Beige Rote Erde 100th Anniversary',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'bvb',model:'Mens Borussia Dortmund Special Edition black',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'bvb',model:'Mens Borussia Dortmund green',season:'2025/26',price:55000,style:'solid'},
+  {team:'bvb',model:'Mens Borussia Dortmund Special Edition',season:'2025/26',price:55000,style:'stripes'},
+  {team:'rbl',model:'Mens RB Leipzig home',season:'2026/27',price:55000,style:'solid'},
+  {team:'rbl',model:'Mens RB Leipzig Red Away',season:'2026/27',price:55000,style:'solid'},
+  {team:'rbl',model:'Mens RB Leipzig Special Edition',season:'2026/27',price:55000,style:'hoops'},
+  {team:'rbl',model:'Mens RB Leipzig Glow Darkl Edition',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'rbl',model:'Mens RB Leipzig red',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'rbl',model:'Mens RB Leipzig away',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'rbl',model:'Mens RB Leipzig Third away',season:'2025/26',price:55000,style:'solid'},
+  {team:'rbl',model:'Mens RB Leipzig White Red home',season:'2025/26',price:55000,style:'stripes'},
+  {team:'rbl',model:'Mens RB Leipzig home soccer',season:'2025/26',price:55000,style:'solid'},
+  {team:'b04',model:'Mens LeverKusen Third Away',season:'2026/27',price:55000,style:'solid'},
+  {team:'b04',model:'Mens LeverKusen away white',season:'2026/27',price:55000,style:'solid'},
+  {team:'b04',model:'Mens LeverKusen home',season:'2026/27',price:55000,style:'hoops'},
+  {team:'b04',model:'Mens LeverKusen Special Edition red black',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'b04',model:'Mens LeverKusen black home',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'fla',model:'Mens Flamengo home',season:'2026/27',price:55000,style:'solid',feat:true},
+  {team:'fla',model:'Flamengo Special Edition Black',season:'2026/27',price:55000,style:'solid'},
+  {team:'fla',model:'Flamengo Pre Match',season:'2026/27',price:55000,style:'hoops'},
+  {team:'fla',model:'Flamengo Black Fans Training',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'fla',model:'Mens Flamengo EQT White Training Shirts',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'fla',model:'Mens Flamengo Special Edition Black Soccer',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'fla',model:'Mens Flamengo Third away',season:'2025/26',price:55000,style:'solid'},
+  {team:'fla',model:'Mens Flamengo home',season:'2025/26',price:55000,style:'stripes'},
+  {team:'fla',model:'Mens Flamengo Special Edition black',season:'2025/26',price:55000,style:'solid'},
+  {team:'fla',model:'Mens Flamengo red polo',season:'2025/26',price:55000,style:'sash'},
+  {team:'cor',model:'Corinthians Home',season:'2026/27',price:55000,style:'solid'},
+  {team:'cor',model:'Mens Corinthians away',season:'2026/27',price:55000,style:'solid'},
+  {team:'cor',model:'Mens Corinthians Third',season:'2025/26',price:55000,style:'hoops'},
+  {team:'cor',model:'Mens Corinthians 116th Anniversary',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'cor',model:'Mens Corinthians Third Away Blue',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'cor',model:'Mens Corinthians red',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'cor',model:'Mens Corinthians white Home',season:'2025/26',price:55000,style:'solid'},
+  {team:'cor',model:'Mens Corinthians away black',season:'2025/26',price:55000,style:'stripes'},
+  {team:'pal',model:'Mens Palmeiras home',season:'2026/27',price:55000,style:'solid'},
+  {team:'pal',model:'Mens Palmeiras away white',season:'2026/27',price:55000,style:'solid'},
+  {team:'pal',model:'Mens Palmeiras 113th Anniversary',season:'2026/27',price:55000,style:'hoops'},
+  {team:'pal',model:'Mens Palmeiras Special Edition Green',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'pal',model:'Mens Palmeiras goalkeeper green',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'pal',model:'Mens Palmeiras white',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'pal',model:'Mens Palmeiras home',season:'2025/26',price:55000,style:'solid'},
+  {team:'pal',model:'Mens Palmeiras home Soccer',season:'2024/25',price:55000,style:'stripes'},
+  {team:'vas',model:'Vasco da Gama Special Edition Black',season:'2026/27',price:55000,style:'sash'},
+  {team:'vas',model:'Mens Vasco da Gama FC',season:'2026/27',price:55000,style:'solid'},
+  {team:'vas',model:'Mens Vasco da Gama FC away white',season:'2026/27',price:55000,style:'hoops'},
+  {team:'vas',model:'Mens Vasco da Gama FC Grey',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'vas',model:'Mens Vasco da Gama FC Third Away',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'spf',model:'Mens Sao Paulo away',season:'2026/27',price:55000,style:'solid'},
+  {team:'spf',model:'Mens Sao Paulo third away white',season:'2026/27',price:55000,style:'solid'},
+  {team:'spf',model:'Mens Sao Paulo red away',season:'2025/26',price:55000,style:'hoops'},
+  {team:'spf',model:'Mens Sao Paulo Black',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'spf',model:'Mens Sao Paulo home white',season:'1986/87',price:55000,style:'sash',tag:'retro'},
+  {team:'spf',model:'Mens Sao Paulo Third away',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'spf',model:'Sao Paulo Home',season:'2023/24',price:55000,style:'solid'},
+  {team:'cam',model:'Mens Atletico Mineiro home',season:'2026/27',price:55000,style:'solid'},
+  {team:'cam',model:'Mens Atletico Mineiro home',season:'2026/27',price:55000,style:'solid'},
+  {team:'cam',model:'Mens Atletico Mineiro Pre match black',season:'2026/27',price:55000,style:'hoops'},
+  {team:'cam',model:'Mens Atletico Mineiro Away',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'cam',model:'Mens Atletico Mineiro Third away black',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'cam',model:'Mens Atletico Mineiro black Special Edition',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'cam',model:'Mens Atletico Mineiro black Special Edition',season:'2025/26',price:55000,style:'solid'},
+  {team:'cam',model:'Mens Atletico Mineiro away white ',season:'2025/26',price:55000,style:'stripes'},
+  {team:'cam',model:'Mens Atletico Mineiro Special Edition',season:'2025/26',price:55000,style:'solid'},
+  {team:'cam',model:'Mens Atletico Mineiro Jersey training',season:'2026',price:55000,style:'sash'},
+  {team:'flu',model:'Fluminense Home',season:'2025/26',price:55000,style:'solid'},
+  {team:'flu',model:'Fluminense Black Pre Match',season:'2026/27',price:55000,style:'solid'},
+  {team:'flu',model:'Fluminense away',season:'2026/27',price:55000,style:'hoops'},
+  {team:'flu',model:'Fluminense Home',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'flu',model:'Fluminense Third Away Red',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'flu',model:'Mens Fluminense white away',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'flu',model:'Mens soccer jersey Fluminense training',season:'2025/26',price:55000,style:'solid'},
+  {team:'gre',model:'Gremio Third Away Blue',season:'2026/27',price:55000,style:'stripes'},
+  {team:'gre',model:'Gremio Special Edition Blue',season:'2026/27',price:55000,style:'solid'},
+  {team:'gre',model:'Gremio Deep Blue',season:'2026/27',price:55000,style:'hoops'},
+  {team:'gre',model:'Gremio Home',season:'2026/27',price:55000,style:'stripes',tag:'retro'},
+  {team:'gre',model:'Gremio Away',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'gre',model:'Mens Gremio Sky Blue',season:'2025',price:55000,style:'sash',tag:'especial'},
+  {team:'gre',model:'Mens Gremio white away',season:'2025/26',price:55000,style:'solid'},
+  {team:'gre',model:'Mens Gremio Home',season:'2025/26',price:55000,style:'stripes'},
+  {team:'inr',model:'Mens Internacional red home',season:'2026/27',price:55000,style:'solid'},
+  {team:'inr',model:'Mens Internacional Third Away Red',season:'2026/27',price:55000,style:'solid'},
+  {team:'inr',model:'Mens Internacional away white',season:'2026/27',price:55000,style:'hoops'},
+  {team:'inr',model:'Mens Internacional white',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'inr',model:'Mens Internacional third away black',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'inr',model:'Mens Internacional red home',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'inr',model:'Mens Internacional pink',season:'2025/26',price:55000,style:'solid'},
+  {team:'bot',model:'Mens Botafogo home black White',season:'2025/26',price:55000,style:'solid'},
+  {team:'bot',model:'Mens Botafogo Third Away White',season:'2025/26',price:55000,style:'solid'},
+  {team:'bot',model:'Mens Botafogo Third Away White',season:'2025/26',price:55000,style:'hoops'},
+  {team:'bot',model:'Mens Botafogo home',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'bot',model:'Mens Botafogo black Pre match',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'bot',model:'Mens Botafogo white Special Edition',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'bot',model:'Botafogo black Special Edition',season:'2025/26',price:55000,style:'solid'},
+  {team:'bot',model:'Mens Botafogo away black',season:'2025/26',price:55000,style:'solid'},
+  {team:'cap',model:'Mens Athletico Paranaense red home',season:'2026/27',price:55000,style:'solid'},
+  {team:'cap',model:'Mens Athletico Paranaense away white',season:'2026/27',price:55000,style:'solid'},
+  {team:'cap',model:'Mens Athletico Paranaense red',season:'2025/26',price:55000,style:'hoops'},
+  {team:'san',model:'Santos FC Away',season:'2026/27',price:55000,style:'solid'},
+  {team:'san',model:'Santos FC Home',season:'2026/27',price:55000,style:'solid'},
+  {team:'san',model:'Mens Santos home white',season:'2024/25',price:55000,style:'hoops'},
+  {team:'san',model:'Mens Santos white',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'san',model:'Mens Santos black',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'san',model:'Mens Santos away Black and white',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'san',model:'Mens Santos home white',season:'2025/26',price:55000,style:'solid'},
+  {team:'cru',model:'Mens Cruzeiro away white',season:'2026/27',price:55000,style:'solid'},
+  {team:'cru',model:'Mens Cruzeiro third away white',season:'2026/27',price:55000,style:'solid'},
+  {team:'cru',model:'Mens Cruzeiro home',season:'2026/27',price:55000,style:'hoops'},
+  {team:'cru',model:'Mens Cruzeiro dark blue',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'cru',model:'Mens Cruzeiro royal blue',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'cru',model:'Mens Cruzeiro blue third',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'cru',model:'Mens Cruzeiro white',season:'2025/26',price:55000,style:'solid'},
+  {team:'cru',model:'Mens Cruzeiro blue home',season:'2025/26',price:55000,style:'stripes'},
+  {team:'bah',model:'Mens Bahia home white',season:'2026/27',price:55000,style:'solid'},
+  {team:'bah',model:'Mens Bahia black',season:'2025/26',price:55000,style:'solid'},
+  {team:'bah',model:'Mens Bahia home white',season:'2025/26',price:55000,style:'hoops'},
+  {team:'bah',model:'Mens Bahia away red',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'bah',model:'Mens Bahia Special Edition',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'bah',model:'Mens Bahia Special Edition',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'bah',model:'Mens Bahia Limited Edition red ',season:'2025/26',price:55000,style:'solid'},
+  {team:'bah',model:'BaHia Casual Edition Polo White Fans',season:'2026/27',price:55000,style:'stripes'},
+  {team:'bah',model:'BaHia Away Fans',season:'2026/27',price:55000,style:'solid'},
+  {team:'bah',model:'Mens BaHia Third away',season:'2025/26',price:55000,style:'sash'},
+  {team:'spt',model:'Recife Sports Third',season:'2026/27',price:55000,style:'solid'},
+  {team:'spt',model:'Recife Sports home',season:'2026/27',price:55000,style:'solid'},
+  {team:'spt',model:'Recife Sports Away',season:'2026/27',price:55000,style:'hoops'},
+  {team:'spt',model:'Mens Recife Sports third away blue',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'spt',model:'Mens Recife Sports away yellow',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'spt',model:'Mens Recife Sports home',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'for',model:'Mens Fortaleza Red and Blue',season:'2025/26',price:55000,style:'solid'},
+  {team:'for',model:'Mens Fortaleza white away',season:'2025/26',price:55000,style:'solid'},
+  {team:'for',model:'Mens Fortaleza home',season:'2025/26',price:55000,style:'hoops'},
+  {team:'for',model:'Mens Fortaleza Blue goalkeeper',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'for',model:'Mens Fortaleza orange goalkeeper',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'s-arg',model:'Mens Argentina home',season:'2026/27',price:55000,style:'stripes',feat:true,tag:'nuevo'},
+  {team:'s-arg',model:'Mens Argentina black away',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-arg',model:'Argentina Pre Match Messi Farewell Match',season:'2026/27',price:55000,style:'hoops'},
+  {team:'s-arg',model:'Argentina Messi Special Edition',season:'2026/27',price:55000,style:'stripes',tag:'retro'},
+  {team:'s-arg',model:'Argentina blue Special Edition',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'s-arg',model:'Argentina Blue Black Joint Edition Training',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'s-arg',model:'Argentina AD Special Edition blue white',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-arg',model:'Argentina AD Special Edition blue black',season:'2026/27',price:55000,style:'stripes'},
+  {team:'s-arg',model:'Argentina Blue Casual Edition',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-arg',model:'Mens Argentina White',season:'2026/27',price:55000,style:'sash'},
+  {team:'s-esp',model:'Mens Spain Red Polo Special Edition',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-esp',model:'Spain Special Edition black soccer',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-esp',model:'Mens Spain Special Edition',season:'2026/27',price:55000,style:'hoops'},
+  {team:'s-esp',model:'Spain Maroon Training',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'s-esp',model:'Spain blue soccer Jersey',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'s-esp',model:'Mens Spain home red ',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'s-esp',model:'Mens Spain away white',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-esp',model:'Spain White Casual Edition',season:'2026/27',price:55000,style:'stripes'},
+  {team:'s-esp',model:'Spain Navy blue training',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-esp',model:'Spain black soccer Jersey',season:'2026/27',price:55000,style:'sash'},
+  {team:'s-ger',model:'Mens Germany home',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-ger',model:'Mens Germany blue away',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-ger',model:'Germany Third Away Black',season:'2026/27',price:55000,style:'hoops'},
+  {team:'s-ger',model:'Germany navy blue Casual Edition',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'s-ger',model:'Germany Black soccer jersey',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'s-ger',model:'Germany Black Special Edition',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'s-ger',model:'Germany White Black Special Edition',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-ger',model:'Germany Special Edition Black',season:'2026/27',price:55000,style:'stripes'},
+  {team:'s-ger',model:'Mens Germany 125th Anniversary',season:'2025/26',price:55000,style:'solid'},
+  {team:'s-ger',model:'Mens Germany 125th Anniversary',season:'2025/26',price:55000,style:'sash'},
+  {team:'s-por',model:'Mens Portugal home red',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-por',model:'Mens Portugal away',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-por',model:'Mens Portugal Special Edition',season:'2026/27',price:55000,style:'hoops'},
+  {team:'s-por',model:'Mens Portugal Special Edition Black',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'s-por',model:'Mens Portugal Special Edition White',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'s-por',model:'Mens Portugal Polo Special Edition Blue',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'s-por',model:'Mens Portugal special edition gray',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-por',model:'Portugal Blue White Special Edition',season:'2026/27',price:55000,style:'stripes'},
+  {team:'s-por',model:'Mens Portugal home red',season:'2025/26',price:55000,style:'solid'},
+  {team:'s-por',model:'Portugal Green Black Polo Joint Edition',season:'2026/27',price:55000,style:'sash'},
+  {team:'s-ita',model:'Mens Italy White Special Edition',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-ita',model:'Mens Italy home',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-ita',model:'Mens Italy away white',season:'2025/26',price:55000,style:'hoops'},
+  {team:'s-ita',model:'Mens Italy Special Edition blue',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'s-fra',model:'Mens France blue home',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-fra',model:'Mens France away',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-fra',model:'France Blue Training shirts',season:'2026/27',price:55000,style:'hoops'},
+  {team:'s-fra',model:'Mens France away white',season:'2025/26',price:55000,style:'solid',tag:'retro'},
+  {team:'s-fra',model:'Mens France Home blue',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'s-fra',model:'Mens France white',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'s-bra',model:'Mens Brazil home yellow',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-bra',model:'Mens Brazil Black away blue',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-bra',model:'Mens Brazil Special Edition Blue',season:'2026/27',price:55000,style:'hoops'},
+  {team:'s-bra',model:'Mens Brazil white Casual Edition',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'s-bra',model:'Mens Brazil home yellow',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'s-bra',model:'Mens Brazil black',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'s-bra',model:'Brazil Black Training shirts',season:'2025/26',price:55000,style:'solid'},
+  {team:'s-bra',model:'Brazil White Special Edition',season:'2026/27',price:55000,style:'stripes'},
+  {team:'s-bra',model:'Mens Brazil White Special Edition',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-bra',model:'Mens Brazil Goalkeeper',season:'2026/27',price:55000,style:'sash'},
+  {team:'s-eng',model:'Mens England home',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-eng',model:'Mens England away',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-eng',model:'Mens England Away',season:'2025/26',price:55000,style:'hoops'},
+  {team:'s-eng',model:'England Special Edition Polo',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'s-eng',model:'England White',season:'1986/87',price:55000,style:'sash',tag:'retro'},
+  {team:'s-eng',model:'England gray',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'s-col',model:'Mens Colombia home',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-col',model:'Mens Colombia away blue',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-col',model:'Colombia Light Yellow Retro version Soccer Jersey',season:'2026/27',price:55000,style:'hoops'},
+  {team:'s-col',model:'Colombia Blue Special Edition',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'s-col',model:'Colombia yellow Retro',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'s-col',model:'Colombia black Special Edition',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'s-ned',model:'Mens Netherlands home',season:'2026/27',price:55000,style:'hoops'},
+  {team:'s-ned',model:'Mens Netherlands away',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-ned',model:'Mens Netherlands Black Casual Edition',season:'2026/27',price:55000,style:'hoops'},
+  {team:'s-ned',model:'Mens Netherlands away blue',season:'2025/26',price:55000,style:'hoops',tag:'retro'},
+  {team:'s-ned',model:'Mens Netherlands Special Edition black',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'s-ned',model:'Mens Netherlands home orange',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'s-ned',model:'Mens Netherlands Black',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-ned',model:'Netherlands green Goalkeeper',season:'2026/27',price:55000,style:'stripes'},
+  {team:'s-jpn',model:'Mens Japan home',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-jpn',model:'Mens Japan away white',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-jpn',model:'Japan Special Edition White Black',season:'2026/27',price:55000,style:'hoops'},
+  {team:'s-jpn',model:'Japan Special Edition',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'s-jpn',model:'Mens Japan Special Edition black',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'s-jpn',model:'Mens Japan home blue',season:'2025/26',price:55000,style:'sash',tag:'especial'},
+  {team:'s-jpn',model:'Mens Japan training suit blue',season:'2025/26',price:55000,style:'solid'},
+  {team:'s-uru',model:'Mens Uruguay home',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-uru',model:'Mens Uruguay away blue',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-uru',model:'Mens Uruguay home blue',season:'2025/26',price:55000,style:'hoops'},
+  {team:'s-uru',model:'Mens Chile home',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'s-uru',model:'Mens Paraguay home',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'s-uru',model:'Mens Ecuador home yellow',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'s-uru',model:'Mens Ecuador Away',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-uru',model:'Mens Venezuela home red',season:'2026/27',price:55000,style:'stripes'},
+  {team:'s-afr',model:'Mens Senegal away green',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-afr',model:'Mens Senegal home white',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-afr',model:'Mens Senegal Black Training',season:'2025/26',price:55000,style:'hoops'},
+  {team:'s-afr',model:'Mens Morocco home red',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'s-afr',model:'Morocco Away',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'s-cro',model:'Mens Croatia Red',season:'2026/27',price:55000,style:'stripes'},
+  {team:'s-cro',model:'Mens Croatia Blue',season:'2026/27',price:55000,style:'solid'},
+  {team:'s-cro',model:'Mens Croatia home white',season:'2026/27',price:55000,style:'hoops'},
+  {team:'s-cro',model:'Mens Croatia away',season:'2026/27',price:55000,style:'stripes',tag:'retro'},
+  {team:'s-cro',model:'Mens Belgium home',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'s-cro',model:'Mens Belgium away',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'boc',model:'Boca Juniors Home',season:'2026/27',price:55000,style:'sash',feat:true},
+  {team:'boc',model:'Boca Juniors Away',season:'2026/27',price:55000,style:'solid'},
+  {team:'boc',model:'Boca Juniors Home',season:'2025/26',price:55000,style:'hoops'},
+  {team:'boc',model:'Mens Boca Juniors away',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'boc',model:'Mens Boca Juniors Four away',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'boc',model:'Boca Juniors EQT Blue',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'riv',model:'River Plate Home',season:'2026/27',price:55000,style:'sash'},
+  {team:'riv',model:'River Plate Away',season:'2026/27',price:55000,style:'solid',tag:'promo'},
+  {team:'riv',model:'River Plate 125 Commemorative',season:'2026/27',price:55000,style:'hoops'},
+  {team:'riv',model:'Mens River Plate home',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'riv',model:'Mens River Plate away',season:'2025/26',price:55000,style:'sash',tag:'retro'},
+  {team:'riv',model:'River Plate EQT White',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+  {team:'otr',model:'Racing Club Home',season:'2026/27',price:55000,style:'solid'},
+  {team:'otr',model:'Racing Club Away',season:'2025/26',price:55000,style:'solid'},
+  {team:'otr',model:'Racing Club Third away white',season:'2025/26',price:55000,style:'hoops'},
+  {team:'otr',model:'Mens CA Independiente Home',season:'2026/27',price:55000,style:'solid',tag:'retro'},
+  {team:'otr',model:'CA Independiente away',season:'2026/27',price:55000,style:'sash',tag:'retro'},
+  {team:'otr',model:'Mens San Lorenzo Home',season:'2026/27',price:55000,style:'sash',tag:'especial'},
+];
+(function(){ const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const cnt={}, ok=PRODUCTS.splice(0).filter(p=>{
+  cnt[p.team]=(cnt[p.team]||0)+1;
+  if(cnt[p.team]>MAX_PER_TEAM){ console.warn('Máximo '+MAX_PER_TEAM+' camisetas por equipo: se omite '+p.team+' '+p.model); return false; }
+  p.img = p.img || 'images/camisetas/'+slug(TEAMS.find(t=>t.id===p.team).name)+'-'+String(cnt[p.team]).padStart(2,'0')+'.jpg'; return true; });
+  ok.forEach(p=>PRODUCTS.push(p)); })();
+const SIZE_GUIDE_IMG = 'images/talles.jpg';   // imagen de la guía de talles
+
+
+/* =====================================================
+   CÓDIGO (no hace falta tocar de acá para abajo)
+   ===================================================== */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const teamOf = id => TEAMS.find(t => t.id === id);
+const money = n => CONFIG.currency + ' ' + n.toLocaleString('es-AR');
+const waLink = msg => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`;
+const photo = p => `<img src="${p.img}" alt="${teamOf(p.team).name} ${p.model}" loading="lazy" onerror="this.onerror=null;this.src='images/escudos/${p.team}.jpg'">`;
+const cardHTML = (p,i) => { const t = teamOf(p.team);
+  return `<button class="card" data-i="${i}"><div class="ph">${photo(p)}<div class="over">VER PRODUCTO</div></div>
+  <div class="info"><small>${t.name} · ${p.season}</small><h3>${p.model}</h3><div class="row"><span class="price">${money(p.price)}</span><span class="go"></span></div></div></button>`; };
+
+/* Talles de cada camiseta: sizes (lista propia) > maxSize > CONFIG.defaultMax */
+const sizesOf = p => { if(p.sizes) return p.sizes; const i = CONFIG.sizes.indexOf(p.maxSize || CONFIG.defaultMax); return i < 0 ? CONFIG.sizes : CONFIG.sizes.slice(0, i+1); };
+
+/* ---- Datos de la tienda ---- */
+$$('[data-store]').forEach(e => e.innerHTML = CONFIG.storeName);
+$('#tagline').textContent = CONFIG.tagline;
+$('#statTeams').textContent = TEAMS.length; $('#statLeagues').textContent = LEAGUES.length;
+$('#waFloat').href = waLink('Hola! Quiero hacer una consulta sobre camisetas.');
+
+/* ---- Vistas: inicio / catálogo ---- */
+let view = 'home', filter = {type:'all'}, page = 0, lastSize = 8;
+function showView(v){ view = v; $('#home').hidden = v!=='home'; $('#catalog').hidden = v!=='catalog'; }
+function list(){ return PRODUCTS.map((p,i)=>({p,i})).filter(o => filter.type==='all' || (filter.type==='team' && o.p.team===filter.id) || (filter.type==='league' && teamOf(o.p.team).league===filter.id)); }
+/* Calcula cuántas columnas y filas entran en pantalla sin scroll */
+function layout(){
+  const w = $('#gw'), mob = matchMedia('(max-width:1023px)').matches, W = w.clientWidth - (mob?32:64), H = w.clientHeight, g = 16; let best = {s:0,cols:3,rows:1};
+  if(mob) return {cols: W>=620 ? 3 : 2, rows: 6};   /* celular/tablet: la lista se desliza con el dedo */
+  for(let c=2;c<=6;c++){ const cw=(W-(c-1)*g)/c; if(cw<160) continue; const r=Math.floor((H+g)/(cw+74+g)); if(r<1) continue; const s=c*r*cw; if(s>best.s) best={s,cols:c,rows:r}; }
+  return best;
+}
+function renderCatalog(first){
+  const L = list(), {cols,rows} = layout(), size = cols*rows;
+  if(first!=null) page = Math.floor(first/size);
+  const pages = Math.max(1, Math.ceil(L.length/size)); page = Math.min(Math.max(page,0), pages-1); lastSize = size;
+  const g = $('#grid'); g.style.setProperty('--cols', cols);
+  g.innerHTML = L.length ? L.slice(page*size, page*size+size).map((o,k)=>cardHTML(o.p,o.i).replace('class="card"',`class="card" style="--d:${k*35}ms"`)).join('') : '<p class="empty">Todavía no hay camisetas de este equipo. Consultanos por WhatsApp.</p>';
+  $('#catTitle').textContent = filter.type==='all' ? 'Catálogo' : filter.type==='league' ? LEAGUES.find(l=>l.id===filter.id).name : teamOf(filter.id).name;
+  $('#catCount').textContent = L.length + (L.length===1 ? ' camiseta' : ' camisetas');
+  $('#allBtn').hidden = filter.type==='all';
+  $('#pgInfo').textContent = `Página ${page+1} de ${pages}`;
+  $('#pgFill').style.width = (page+1)/pages*100 + '%'; $('#gw').scrollTop = 0;
+  $('#pgPrev').disabled = page<=0; $('#pgNext').disabled = page>=pages-1;
+}
+const goPage = d => { page += d; renderCatalog(); };
+function setFilter(f){ filter = f; page = 0; showView('catalog'); renderCatalog(); setActive(); }
+function setActive(){
+  $$('.nv').forEach(b => b.classList.toggle('on', (b.dataset.go==='home' && view==='home') || (b.dataset.go==='all' && view==='catalog' && filter.type==='all')));
+  $$('.lg-i button').forEach(b => b.classList.toggle('on', view==='catalog' && b.dataset.f === filter.type+':'+filter.id));
+  $$('.lg').forEach(l => l.classList.toggle('cur', view==='catalog' && ((filter.type==='league' && filter.id===l.dataset.lg) || (filter.type==='team' && teamOf(filter.id).league===l.dataset.lg))));
+}
+
+/* ---- Menú lateral: ligas y equipos ---- */
+$('#lgs').innerHTML = LEAGUES.map(l => `<div class="lg" data-lg="${l.id}"><button class="lg-h">${l.name}<span>${l.teams.length}</span></button>
+  <div class="lg-b"><div class="lg-i"><button class="all" data-f="league:${l.id}">Toda la liga</button>${l.teams.map(t=>`<button data-f="team:${t[0]}"><img src="images/escudos/${t[0]}.jpg" alt="" loading="lazy">${t[1]}</button>`).join('')}</div></div></div>`).join('');
+$('#side').addEventListener('click', e => {
+  const h = e.target.closest('.lg-h'), f = e.target.closest('[data-f]'), go = e.target.closest('[data-go]');
+  if(h){ const lg = h.parentElement, was = lg.classList.contains('open'); $$('.lg').forEach(x => x.classList.remove('open')); lg.classList.toggle('open', !was); }
+  else if(f){ const [type,id] = f.dataset.f.split(':'); setFilter({type,id}); }
+  else if(go){ if(go.dataset.go==='home'){ showView('home'); setActive(); } else setFilter({type:'all'}); }
+});
+$('#allBtn').onclick = () => setFilter({type:'all'});
+$('#pgPrev').onclick = () => goPage(-1); $('#pgNext').onclick = () => goPage(1);
+
+/* ---- Destacadas (carrusel con flechas y deslizar) ---- */
+/* Destacadas por liga: 7 camisetas distintas de cada liga.
+   Las marcadas con feat:true tienen prioridad y se reparte primero una por equipo antes de repetir equipo. */
+const FEAT_PER_LEAGUE = 7;
+function featuredOf(lid){
+  const byTeam = {};
+  PRODUCTS.map((p,i)=>({p,i})).filter(o => teamOf(o.p.team).league===lid).sort((a,b) => (b.p.feat?1:0)-(a.p.feat?1:0))
+    .forEach(o => { (byTeam[o.p.team] = byTeam[o.p.team] || []).push(o); });
+  const teams = Object.values(byTeam), out = [];
+  for(let r=0; out.length<FEAT_PER_LEAGUE && teams.some(t => t[r]); r++) teams.forEach(t => { if(t[r] && out.length<FEAT_PER_LEAGUE) out.push(t[r]); });
+  return out;
+}
+const featLeagues = LEAGUES.filter(l => featuredOf(l.id).length); let featLg = featLeagues.length ? featLeagues[0].id : '';
+function renderFeat(){
+  $('#chips').innerHTML = featLeagues.map(l => `<button class="chip ${l.id===featLg?'on':''}" data-l="${l.id}">${l.name}</button>`).join('');
+  $('#car').innerHTML = featuredOf(featLg).map(o => cardHTML(o.p,o.i)).join('') + `<button class="more-tile" data-ml="${featLg}"><b>VER TODA LA LIGA</b><span>→</span></button>`;
+  $('#car').scrollLeft = 0;
+}
+$('#chips').onclick = e => { const b = e.target.closest('[data-l]'); if(b){ featLg = b.dataset.l; renderFeat(); } };
+$('#car').addEventListener('click', e => { const m = e.target.closest('[data-ml]'); if(m) setFilter({type:'league', id:m.dataset.ml}); });
+renderFeat();
+const step = () => ($('#car').firstElementChild?.offsetWidth || 200) + 14;
+$('#prev').onclick = () => $('#car').scrollBy({left:-step()*2, behavior:'smooth'});
+$('#next').onclick = () => $('#car').scrollBy({left: step()*2, behavior:'smooth'});
+
+/* ---- Ventanas flotantes ---- */
+const ov = $('#ov'), modal = $('#modal');
+function setModal(html, cls=''){ modal.className = 'modal '+cls; modal.innerHTML = '<button class="x" aria-label="Cerrar">✕</button>' + html; }
+function openModal(html, cls){ setModal(html, cls); ov.classList.add('show'); modal.querySelector('.x').focus(); }
+function closeModal(){ ov.classList.remove('show'); }
+ov.addEventListener('click', e => { if(e.target===ov || e.target.closest('.x')) closeModal(); });
+document.addEventListener('keydown', e => {
+  if(e.key==='Escape'){ if(!lb.hidden){ closeLb(); return; } closeModal(); }
+  if(!ov.classList.contains('show') && view==='catalog'){ if(e.key==='ArrowRight' && !$('#pgNext').disabled) goPage(1); if(e.key==='ArrowLeft' && !$('#pgPrev').disabled) goPage(-1); }
+});
+document.addEventListener('click', e => { const im = e.target.closest('.pm .ph img, .sz img'); if(im){ openLb(im.src, im.alt); return; } const c = e.target.closest('.card'); if(c) openProduct(+c.dataset.i); if(e.target.closest('[data-cart]')) openCart(); });
+
+/* ---- Carrito (se guarda en el navegador) ---- */
+const prodKey = p => [p.team,p.model,p.season].join('|'), findProd = k => PRODUCTS.find(p => prodKey(p)===k);
+let cart = []; try{ cart = JSON.parse(localStorage.getItem('cdt-cart')||'[]').filter(it => findProd(it.k)); }catch(e){}
+const total = () => cart.reduce((s,it) => s + findProd(it.k).price*it.qty, 0);
+function saveCart(){ try{ localStorage.setItem('cdt-cart', JSON.stringify(cart)); }catch(e){} $$('.cn').forEach(n => { n.textContent = cart.reduce((s,it)=>s+it.qty,0); n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump'); }); }
+saveCart();
+function orderMsg(){
+  return 'Hola! Quiero hacer este pedido:\n\n' + cart.map(it => { const p = findProd(it.k); return `• ${it.qty} x ${teamOf(p.team).name} - ${p.model} (${p.season}) - Talle ${it.size} - ${money(p.price*it.qty)}`; }).join('\n') + `\n\nTotal: ${money(total())}`;
+}
+function cartHTML(){
+  if(!cart.length) return '<div class="simple"><h2>Carrito</h2><p>Todavía no agregaste camisetas.</p></div>';
+  return `<div class="cart"><h2>Carrito</h2><div class="cl">${cart.map((it,n)=>{ const p = findProd(it.k);
+    return `<div class="ci"><img src="${p.img}" alt="" onerror="this.onerror=null;this.src='images/escudos/${p.team}.jpg'"><div class="cin"><b>${teamOf(p.team).name}</b><small>${p.model} · ${p.season} · Talle ${it.size}</small></div>
+    <div class="qty"><button data-q="-1" data-n="${n}">−</button><span>${it.qty}</span><button data-q="1" data-n="${n}">+</button></div><span class="price">${money(p.price*it.qty)}</span><button class="rm" data-rm="${n}" aria-label="Quitar">✕</button></div>`; }).join('')}</div>
+    <div class="ct"><span>Total</span><strong>${money(total())}</strong></div>
+    <div class="ca"><a class="btn" target="_blank" rel="noopener" href="${waLink(orderMsg())}">ENVIAR PEDIDO POR WHATSAPP</a><button class="btn ghost" id="cclr">VACIAR</button></div></div>`;
+}
+function openCart(){ $('#toast').classList.remove('show'); openModal(cartHTML(), 'w2'); }
+modal.addEventListener('click', e => {
+  const q = e.target.closest('[data-q]'), r = e.target.closest('[data-rm]');
+  if(q){ const it = cart[+q.dataset.n]; it.qty = Math.max(1, it.qty + +q.dataset.q); saveCart(); setModal(cartHTML(),'w2'); }
+  else if(r){ cart.splice(+r.dataset.rm,1); saveCart(); setModal(cartHTML(),'w2'); }
+  else if(e.target.id==='cclr'){ cart = []; saveCart(); setModal(cartHTML(),'w2'); }
+});
+let tt; function toast(msg){ const t = $('#toast'); t.innerHTML = `<span>${msg}</span><button data-cart>VER CARRITO</button>`; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3800); }
+
+/* ---- Ventana de producto: foto, precio y talle ---- */
+function openProduct(i){
+  const p = PRODUCTS[i], t = teamOf(p.team); let size = '';
+  openModal(`<div class="pm"><div class="ph">${photo(p)}</div><div class="d">
+    <small>${t.name} · ${p.season}</small><h2>${p.model}</h2>
+    <div class="price big">${money(p.price)}</div>
+    <div class="srow"><b>Talle</b><button class="lnk" id="sg">VER GUÍA DE TALLES</button></div>
+    <div class="sizes">${sizesOf(p).map(s=>`<button data-s="${s}">${s}</button>`).join('')}</div><p class="warn" id="warn"></p>
+    <button class="btn" id="add">AGREGAR AL CARRITO</button>
+    <a class="btn ghost" id="pwa" target="_blank" rel="noopener">CONSULTAR POR WHATSAPP</a></div></div>`);
+  const a = $('#pwa'), upd = () => a.href = waLink(`Hola! Me interesa la camiseta ${t.name} – ${p.model} (${p.season})` + (size ? `, talle ${size}` : '') + `. ¿Está disponible?`); upd();
+  $('#sg').onclick = openSizes;
+  modal.querySelector('.sizes').onclick = e => { const b = e.target.closest('button'); if(!b) return; size = b.dataset.s; $('#warn').textContent = '';
+    modal.querySelectorAll('.sizes button').forEach(x => x.classList.toggle('on', x===b)); upd(); };
+  $('#add').onclick = () => {
+    if(!size){ const w = $('#warn'); w.textContent = 'Elegí un talle para agregar al carrito.'; const s = modal.querySelector('.sizes'); s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake'); return; }
+    const k = prodKey(p), ex = cart.find(it => it.k===k && it.size===size); ex ? ex.qty++ : cart.push({k,size,qty:1});
+    saveCart(); closeModal(); toast(`${t.name} – ${p.model} (talle ${size}) agregada`);
+  };
+}
+function openSizes(){ openModal(`<div class="sz"><img src="${SIZE_GUIDE_IMG}" alt="Guía de talles"></div>`, 'w2'); }
+$('#sizeBtn').onclick = openSizes; $('#heroSizes').onclick = openSizes;
+$('#aboutBtn').onclick = () => openModal(`<div class="simple"><h2>Nosotros</h2><p>${CONFIG.about}</p></div>`, 'w3');
+$('#contactBtn').onclick = () => openModal(`<div class="simple"><h2>Contacto</h2><p>Escribinos por WhatsApp y te respondemos a la brevedad.</p><a class="btn" target="_blank" rel="noopener" href="${waLink('Hola! Quiero hacer una consulta.')}">ESCRIBIR POR WHATSAPP</a></div>`, 'w3');
+
+/* ---- Efectos: inclinación 3D, rueda del mouse y tamaño de ventana ---- */
+if(matchMedia('(hover:hover)').matches){
+  document.addEventListener('mousemove', e => { const c = e.target.closest('.card'); if(!c) return; const r = c.getBoundingClientRect(), x = (e.clientX-r.left)/r.width, y = (e.clientY-r.top)/r.height;
+    c.style.setProperty('--mx',x*100+'%'); c.style.setProperty('--my',y*100+'%'); c.style.setProperty('--ry',(x-.5)*7+'deg'); c.style.setProperty('--rx',(.5-y)*7+'deg'); });
+  document.addEventListener('mouseout', e => { const c = e.target.closest('.card'); if(c && !c.contains(e.relatedTarget)){ c.style.setProperty('--rx','0deg'); c.style.setProperty('--ry','0deg'); } });
+}
+let wl = 0; $('#catalog').addEventListener('wheel', e => { if(Math.abs(e.deltaY)<20 || ov.classList.contains('show') || matchMedia('(max-width:1023px)').matches) return; const n = Date.now(); if(n-wl<450) return; wl = n;
+  const d = e.deltaY>0 ? 1 : -1; if((d>0 && !$('#pgNext').disabled) || (d<0 && !$('#pgPrev').disabled)) goPage(d); }, {passive:true});
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if(view==='catalog') renderCatalog(page*lastSize); }, 150); });
+document.addEventListener('click', e => { if(e.target.closest('#side')) return; const g = e.target.closest('[data-go]'); if(!g) return; if(g.dataset.go==='home'){ showView('home'); setActive(); } else setFilter({type:'all'}); });
+/* Menú lateral desplegable en celular y tablet */
+const closeDrawer = () => document.body.classList.remove('menu');
+$('#menuBtn').onclick = () => document.body.classList.toggle('menu'); $('#scrim').onclick = closeDrawer;
+$('#side').addEventListener('click', e => { if(e.target.closest('[data-f],[data-go],.util button,.cartbtn')) closeDrawer(); });
+/* ---- Imagen ampliada: se abre desde la ventana de la camiseta o la guía de talles ---- */
+const lb = $('#lb'), lbs = $('#lbs'), lbi = $('#lbi');
+function openLb(src, alt){ lbi.src = src; lbi.alt = alt || ''; lbs.classList.remove('z'); lb.hidden = false; lbs.scrollTo(0,0); $('#lbx').focus(); }
+function closeLb(){ lb.hidden = true; lbs.classList.remove('z'); }
+$('#lbx').onclick = closeLb;
+lbs.addEventListener('click', e => {
+  if(e.target !== lbi){ if(!lbs.classList.contains('z')) closeLb(); return; }
+  if(lbs.classList.contains('z')){ lbs.classList.remove('z'); return; }
+  const r = lbi.getBoundingClientRect(), fx = (e.clientX-r.left)/r.width, fy = (e.clientY-r.top)/r.height;
+  lbs.classList.add('z'); const r2 = lbi.getBoundingClientRect();
+  lbs.scrollLeft = fx*r2.width - lbs.clientWidth/2; lbs.scrollTop = fy*r2.height - lbs.clientHeight/2;
+});
+
+showView('home'); setActive();
+</script>
+</body>
+</html>
